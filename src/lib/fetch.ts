@@ -641,6 +641,10 @@ export async function fetchJson<T>(
     await res.body?.cancel().catch(() => {});
     throw new Error(tooLarge);
   }
+  if (declared === 0) {
+    await res.body?.cancel().catch(() => {});
+    throw new Error(`Empty response body from ${redactUrlCredentials(url)}`);
+  }
   // Stream the body so a chunked / unknown-length response cannot fill the heap
   // before the size check: cancel the download as soon as it exceeds the cap.
   const reader = res.body?.getReader();

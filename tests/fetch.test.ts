@@ -450,6 +450,34 @@ describe("fetchJson", () => {
     expect(message).not.toContain("hunter2");
   });
 
+  it("throws a clear, credential-masked error when content-length is 0", async () => {
+    const cancelled = { value: false };
+    const fetchImpl = vi.fn(async () => {
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          controller.enqueue(new TextEncoder().encode("{}"));
+        },
+        cancel() {
+          cancelled.value = true;
+        },
+      });
+      return new Response(body, {
+        status: 200,
+        headers: { "content-length": "0" },
+      });
+    }) as unknown as typeof fetch;
+
+    let message = "";
+    try {
+      await fetchJson("https://user:hunter2@mock.test/zero", fetchImpl);
+    } catch (err) {
+      message = (err as Error).message;
+    }
+    expect(message).toBe("Empty response body from https://***@mock.test/zero");
+    expect(message).not.toContain("hunter2");
+    expect(cancelled.value).toBe(true);
+  });
+
   it("throws a clear, credential-masked error for malformed JSON", async () => {
     const fetchImpl = vi.fn(
       async () =>
