@@ -58,6 +58,17 @@ describe("parseCliArgs", () => {
     expect(parseCliArgs(["-v"])).toEqual({ help: false, version: true });
   });
 
+  it("parses both flags when --help and --version are combined", () => {
+    expect(parseCliArgs(["--help", "--version"])).toEqual({
+      help: true,
+      version: true,
+    });
+    expect(parseCliArgs(["--version", "-h"])).toEqual({
+      help: true,
+      version: true,
+    });
+  });
+
   it("rejects unknown flags with a clear error", () => {
     expect(() => parseCliArgs(["--json"])).toThrow(/Unknown argument: --json/);
     expect(() => parseCliArgs(["--json"])).toThrow(/--help/);
