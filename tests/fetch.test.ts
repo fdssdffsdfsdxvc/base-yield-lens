@@ -285,6 +285,28 @@ describe("fetchJson", () => {
     ).rejects.toThrow("HTTP 404 for https://mock.test/missing");
   });
 
+  it("includes neutralized HTTP statusText in non-OK errors", async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response("nope", {
+          status: 503,
+          statusText: "Service\r\nUnavailable\u001b[31m",
+        }),
+    ) as unknown as typeof fetch;
+
+    let message = "";
+    try {
+      await fetchJson("https://user:pw@mock.test/down", fetchImpl);
+    } catch (err) {
+      message = (err as Error).message;
+    }
+    expect(message).toBe(
+      "HTTP 503 Service Unavailable [31m for https://***@mock.test/down",
+    );
+    expect(message).not.toContain("pw");
+    expect(message).not.toMatch(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/);
+  });
+
   it("masks embedded credentials in HTTP error messages", async () => {
     const fetchImpl = vi.fn(
       async () => new Response("nope", { status: 403 }),

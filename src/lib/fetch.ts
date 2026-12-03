@@ -631,7 +631,12 @@ export async function fetchJson<T>(
     await res.body?.cancel().catch(() => {});
     // Mask embedded userinfo so a caller-supplied URL cannot leak secrets in
     // the error (summarizeYields validates its base, but fetchJson is public).
-    throw new Error(`HTTP ${res.status} for ${redactUrlCredentials(url)}`);
+    // statusText comes from the upstream server: neutralize/cap it like other
+    // untrusted strings so it cannot forge terminal output or flood stderr.
+    const statusText = capUntrustedText(res.statusText);
+    throw new Error(
+      `HTTP ${res.status}${statusText ? ` ${statusText}` : ""} for ${redactUrlCredentials(url)}`,
+    );
   }
   const tooLarge = `HTTP body exceeds ${MAX_RESPONSE_BYTES} bytes for ${redactUrlCredentials(url)}`;
   const rawLen = res.headers.get("content-length");
