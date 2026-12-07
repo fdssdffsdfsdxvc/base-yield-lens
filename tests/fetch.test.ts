@@ -286,13 +286,13 @@ describe("fetchJson", () => {
   });
 
   it("includes neutralized HTTP statusText in non-OK errors", async () => {
-    const fetchImpl = vi.fn(
-      async () =>
-        new Response("nope", {
-          status: 503,
-          statusText: "Service\r\nUnavailable\u001b[31m",
-        }),
-    ) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async () => ({
+      ok: false,
+      status: 503,
+      statusText: "Service\r\nUnavailable\u001b[31m",
+      headers: new Headers(),
+      body: null,
+    })) as unknown as typeof fetch;
 
     let message = "";
     try {
