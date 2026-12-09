@@ -86,6 +86,8 @@ describe("parseCliArgs", () => {
   it("rejects empty or whitespace-only arguments", () => {
     expect(() => parseCliArgs([""])).toThrow(/Empty argument is not allowed/);
     expect(() => parseCliArgs(["   "])).toThrow(/Empty argument is not allowed/);
+    expect(() => parseCliArgs(["\n"])).toThrow(/Empty argument is not allowed/);
+    expect(() => parseCliArgs(["\t\r"])).toThrow(/Empty argument is not allowed/);
     expect(() => parseCliArgs(["--help", ""])).toThrow(/Empty argument is not allowed/);
   });
 });
