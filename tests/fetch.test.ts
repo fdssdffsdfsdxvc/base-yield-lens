@@ -708,6 +708,41 @@ describe("formatSummary", () => {
     expect(text).not.toContain("Infinity");
   });
 
+  it("normalizes negative-zero display to avoid misleading '-0.00'", () => {
+    const text = formatSummary({
+      chain: "base",
+      pools: [
+        {
+          protocol: "aerodrome",
+          poolId: "0xneg0",
+          symbol: "WETH/USDC",
+          tvlUsd: -0.1,
+          aprPct: -0.0001,
+          asOf: "2026-09-27T00:00:00.000Z",
+        },
+      ],
+      lending: [
+        {
+          protocol: "aave-v3",
+          market: "USDC",
+          supplyApyPct: -1e-30,
+          borrowApyPct: -0.004,
+          asOf: "2026-09-27T00:00:00.000Z",
+        },
+      ],
+      fetchedAt: "2026-09-27T08:00:00.000Z",
+    });
+
+    expect(text).toContain("TVL=$0");
+    expect(text).toContain("APR=0.00%");
+    expect(text).toContain("supply=0.00%");
+    expect(text).toContain("borrow=0.00%");
+    expect(text).not.toContain("TVL=$-0");
+    expect(text).not.toContain("APR=-0");
+    expect(text).not.toContain("supply=-0");
+    expect(text).not.toContain("borrow=-0");
+  });
+
   it("drops null/non-object elements in caller-built summaries (no crash/junk rows)", () => {
     const text = formatSummary({
       chain: "base",

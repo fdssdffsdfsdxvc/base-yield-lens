@@ -545,7 +545,9 @@ export function normalizeLending(value: unknown): LendingSnapshot[] {
 }
 
 function fmtNum(n: number, digits: number): string {
-  return Number.isFinite(n) ? n.toFixed(digits) : "?";
+  if (!Number.isFinite(n)) return "?";
+  const s = n.toFixed(digits);
+  return s === "-0" || /^-0\.0+$/.test(s) ? s.slice(1) : s;
 }
 
 /** Per-request timeout; Node fetch has no overall deadline (undici waits ~5 min). */
