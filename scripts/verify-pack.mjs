@@ -10,7 +10,9 @@ import { join } from "node:path";
 
 const required = [
   "dist/cli.js",
+  "dist/cli.d.ts",
   "dist/cliArgs.js",
+  "dist/cliArgs.d.ts",
   "dist/lib/fetch.js",
   "dist/lib/fetch.d.ts",
   "package.json",
