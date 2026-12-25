@@ -61,7 +61,8 @@ address, since the zone id only names the local interface and would otherwise ma
 unparseable and slip past the checks); query strings and hashes are rejected, including a bare
 trailing `?` or `#` (they would break `/pools` and `/lending` path joining); otherwise the CLI exits
 with a clear error. Error messages mask any embedded `user:pass@` as `***@` (even when a `?`, `#`,
-`/`, or `\` delimiter sits inside a malformed password, which would otherwise abort the match and
+`/`, or `\` delimiter sits inside a malformed password, or whitespace/control characters sit
+inside the username, which would otherwise abort the match and
 print the raw, unparseable URL; for a parseable URL the plain pass stops at `/`, `?` or `#`, so an
 `@` in its path/query/fragment is not mistaken for userinfo and the host stays in the message, while
 the broader fallback pass is scoped to unparseable URLs only) so secrets are not echoed to

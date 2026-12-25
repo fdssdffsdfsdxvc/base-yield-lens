@@ -2187,6 +2187,14 @@ describe("redactUrlCredentials", () => {
     expect(redactUrlCredentials("https://user:p/ass@mock.test/x")).toBe(
       "https://***@mock.test/x",
     );
+    // Whitespace/control chars in the username (also unparseable) must not
+    // abort the broader pass either when the password contains a delimiter.
+    expect(redactUrlCredentials("https://us er:p/ass@mock.test/x")).toBe(
+      "https://***@mock.test/x",
+    );
+    expect(redactUrlCredentials("https://us\ter:p/ass@mock.test/x")).toBe(
+      "https://***@mock.test/x",
+    );
     expect(redactUrlCredentials("//u:p/ass@mock.test/x")).toBe(
       "//***@mock.test/x",
     );
@@ -2246,6 +2254,10 @@ describe("redactUrlCredentials", () => {
       ["https://user:p\\ass@mock.test/base-defi", "p\\ass"],
       // Same for a "/" in the password (also unparseable + mask aborted).
       ["https://user:p/ass@mock.test/base-defi", "p/ass"],
+      // Whitespace/control chars in the username must not abort that broader
+      // fallback pass when the password also contains a delimiter.
+      ["https://us er:p/ass@mock.test/base-defi", "p/ass"],
+      ["https://us\ter:p/ass@mock.test/base-defi", "p/ass"],
     ];
     for (const [url, secret] of cases) {
       let message = "";

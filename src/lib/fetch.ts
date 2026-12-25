@@ -372,12 +372,15 @@ export function redactUrlCredentials(url: string): string {
   // authority leaves a non-numeric "port"), leaking the echoed credential. When
   // the URL parses cleanly, any "@" after the first "/" is in the path/query,
   // not userinfo — so only unparseable input gets this second, broader pass;
-  // the "user:pass" ":" requirement keeps a bare path "@" untouched.
+  // the "user:pass" ":" requirement keeps a bare path "@" untouched. The
+  // username side allows whitespace/control chars ("https://us er:p/ass@h" is
+  // unparseable too, and a whitespace break there previously aborted this pass
+  // and leaked the password), while staying bounded by "/" and "@".
   try {
     new URL(normalized);
   } catch {
     const broader = normalized.replace(
-      /^(\s*(?:[a-z][a-z0-9+.-]*:[\/\\]*|[\/\\]+))[^/\s]*:[^@]*@/i,
+      /^(\s*(?:[a-z][a-z0-9+.-]*:[\/\\]*|[\/\\]+))[^/@]*:[^@]*@/i,
       "$1***@",
     );
     if (broader !== normalized) return broader;
