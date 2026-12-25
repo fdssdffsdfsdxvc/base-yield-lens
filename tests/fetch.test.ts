@@ -789,7 +789,7 @@ describe("formatSummary", () => {
   });
 
   it("renders an empty summary when the summary object itself is missing", () => {
-    const empty = ["Base yield lens @ ", "Pools: 0", "Lending: 0"].join("\n");
+    const empty = ["Base yield lens @ ?", "Pools: 0", "Lending: 0"].join("\n");
     expect(
       formatSummary(
         null as unknown as import("../src/lib/fetch.js").YieldLensSummary,
@@ -2143,7 +2143,7 @@ describe("capUntrustedText", () => {
       lending: [],
       fetchedAt: null as unknown as string,
     });
-    expect(text.split("\n")[0]).toBe("Base yield lens @ ");
+    expect(text.split("\n")[0]).toBe("Base yield lens @ ?");
   });
 });
 
