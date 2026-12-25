@@ -295,7 +295,9 @@ export function isNonPublicHostname(hostname: string): boolean {
     h === "localhost" ||
     h === "0.0.0.0" ||
     h === "::" ||
-    h === "::1"
+    h === "::1" ||
+    !h ||
+    /^\.+$/.test(h)
   ) {
     return true;
   }
