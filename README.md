@@ -36,7 +36,10 @@ Optional: `YIELD_LENS_BASE_URL=https://your-api.example/base-defi`
 Blank or whitespace-only `YIELD_LENS_BASE_URL` falls back to the built-in placeholder base. Trailing
 slashes or backslashes on the base URL are stripped so `/pools` and `/lending` paths do not double. Non-blank
 values must be absolute **https** URLs with a host and without embedded credentials (`user:pass@`);
-localhost / `.localhost` / `.internal` / `home.arpa` (RFC 8375 special-use domain for home networks)
+localhost / `.localhost` / `.internal` / bare single-label hostnames (no dot/TLD, e.g. `printer` or
+`ip6-localhost` — resolvable only via local hosts files / LAN search domains) / `.localdomain`
+(incl. the `localhost.localdomain` loopback alias from stock `/etc/hosts` files) / `home.arpa`
+(RFC 8375 special-use domain for home networks)
 / private-network / 0.0.0.0/8 / multicast/broadcast/reserved (IPv4 224–255/4 including limited
 broadcast `255.255.255.255`, IPv6 `ff00::/8`) / IANA special-purpose (192.0.0/24, TEST-NETs,
 benchmarking 198.18/15, deprecated 6to4 relay anycast 192.88.99/24, AMT relay anycast 192.52.193/24,

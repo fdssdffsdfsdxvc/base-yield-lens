@@ -196,7 +196,7 @@ function canonicalHostname(hostname: string): string {
   }
 }
 
-/** True for localhost / loopback / 0.0.0.0\/8 / RFC1918 / CGNAT / multicast (IPv4 224/4, IPv6 ff00::/8) / reserved 240/4 / IANA special-purpose (192.0.0/24, TEST-NETs, 198.18/15, 192.88.99/24, 192.52.193/24, AS112 192.31.196/24 + 192.175.48/24) / IPv6 documentation prefixes (2001:db8::/32, 3fff::/20) / IPv6 discard-only (100::/64) / IPv6 dummy (100:0:0:1::/64) / IPv6 benchmarking (2001:2::/48) / IPv6 PCP/TURN anycast (2001:1::/32) / IPv6 AMT (2001:3::/32) / IPv6 AS112-v6 (2001:4:112::/48) / IPv6 Direct Delegation AS112 (2620:4f:8000::/48) / link-local (fe80::/10) / IPv6 site-local (fec0::/10) / IPv6 ULA (fc00::/7) / .local/.localhost/.internal/home.arpa (RFC 8375). Accepts a bare hostname or a `host:port` authority (port ignored) and an RFC 4007 scoped IPv6 literal (zone id ignored, scope unchanged). */
+/** True for localhost / loopback / 0.0.0.0\/8 / RFC1918 / CGNAT / multicast (IPv4 224/4, IPv6 ff00::/8) / reserved 240/4 / IANA special-purpose (192.0.0/24, TEST-NETs, 198.18/15, 192.88.99/24, 192.52.193/24, AS112 192.31.196/24 + 192.175.48/24) / IPv6 documentation prefixes (2001:db8::/32, 3fff::/20) / IPv6 discard-only (100::/64) / IPv6 dummy (100:0:0:1::/64) / IPv6 benchmarking (2001:2::/48) / IPv6 PCP/TURN anycast (2001:1::/32) / IPv6 AMT (2001:3::/32) / IPv6 AS112-v6 (2001:4:112::/48) / IPv6 Direct Delegation AS112 (2620:4f:8000::/48) / link-local (fe80::/10) / IPv6 site-local (fec0::/10) / IPv6 ULA (fc00::/7) / .local/.localhost/.internal/.localdomain/home.arpa (RFC 8375) / bare single-label hostnames (no dot/TLD, e.g. "printer" or "ip6-localhost" — resolvable only locally). Accepts a bare hostname or a `host:port` authority (port ignored) and an RFC 4007 scoped IPv6 literal (zone id ignored, scope unchanged). */
 export function isNonPublicHostname(hostname: string): boolean {
   // Node may keep brackets on IPv6 hostnames ("[fd12::1]").
   const h = canonicalHostname(hostname).replace(/\.+$/, "").replace(/^\[|\]$/g, "");
@@ -302,9 +302,20 @@ export function isNonPublicHostname(hostname: string): boolean {
     return true;
   }
   if (h.endsWith(".local") || h.endsWith(".localhost") || h.endsWith(".internal")) return true;
+  // .localdomain is a LAN-assigned pseudo-TLD (stock /etc/hosts files map
+  // localhost.localdomain to loopback); like .local/.internal it is not a
+  // publicly resolvable suffix.
+  if (h.endsWith(".localdomain")) return true;
   // RFC 8375 special-use domain for home networks; never publicly resolvable,
   // and commonly served by home routers/DHCP like .local is.
   if (h === "home.arpa" || h.endsWith(".home.arpa")) return true;
+  // Bare single-label names ("printer", "ip6-localhost", "broadcasthost",
+  // "metadata"): with no dot/TLD they are never public FQDNs — they can only
+  // resolve via a local hosts file, an mDNS/LAN resolver, or DNS search
+  // domains, i.e. to a host on the local network. IPv6 literals keep their
+  // structural colons and canonical IPv4 spellings ("2130706433") are dotted
+  // by now, so neither is caught here.
+  if (!h.includes(".") && !h.includes(":")) return true;
   // IPv6 unique-local (fc00::/7), deprecated site-local (fec0::/10, RFC 3879),
   // and link-local (fe80::/10)
   if (/^f[cd][0-9a-f]*:/i.test(h) || /^fe[89a-f][0-9a-f]*:/i.test(h)) {

@@ -1269,6 +1269,37 @@ describe("isNonPublicHostname", () => {
     expect(isNonPublicHostname("25.0.0.1")).toBe(false);
   });
 
+  it("flags bare single-label hostnames and .localdomain names (local-only, never public FQDNs)", () => {
+    // No dot/TLD: these only resolve via a local hosts file (ip6-localhost /
+    // ip6-loopback are stock /etc/hosts loopback aliases), mDNS/LAN DNS, or
+    // DNS search domains — e.g. "printer" or a short metadata name. The
+    // .localdomain pseudo-TLD is LAN-assigned the same way, and
+    // localhost.localdomain is a loopback alias in stock /etc/hosts files.
+    for (const host of [
+      "printer",
+      "metadata",
+      "ip6-localhost",
+      "ip6-loopback",
+      "broadcasthost",
+      "printer.",
+      "printer:8080",
+      "localhost.localdomain",
+      "foo.localdomain",
+      "router.localdomain:8080",
+    ]) {
+      expect(isNonPublicHostname(host), host).toBe(true);
+    }
+    for (const host of ["printer", "ip6-localhost", "localhost.localdomain", "foo.localdomain"]) {
+      expect(() => assertPublicHttpsBaseUrl(`https://${host}/base-defi`), host).toThrow(
+        /must not target a private host/,
+      );
+    }
+    // Dotted publics — including names that merely contain those labels — stay public.
+    expect(isNonPublicHostname("printer.example.com")).toBe(false);
+    expect(isNonPublicHostname("localdomain.example.com")).toBe(false);
+    expect(isNonPublicHostname("localhost.localdomain.example.com")).toBe(false);
+  });
+
   it("does not mistake DNS names with numeric leading labels for private IPv4", () => {
     for (const host of [
       "10.api.example.com",
@@ -1638,8 +1669,9 @@ describe("isNonPublicHostname", () => {
     // prefix is classified, and a public prefix stays public.
     expect(isNonPublicHostname("8.8.8.8\t[fd00::1]")).toBe(false);
     expect(isNonPublicHostname("example.com\tfoo")).toBe(false);
-    // A forbidden code point inside a DNS name is meaningless either way.
-    expect(isNonPublicHostname("api\texample.com")).toBe(false);
+    // The prefix before the forbidden code point is classified on its own, and
+    // a bare single-label prefix ("api") is local-only, hence non-public.
+    expect(isNonPublicHostname("api\texample.com")).toBe(true);
   });
 });
 
