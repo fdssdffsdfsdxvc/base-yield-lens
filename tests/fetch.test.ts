@@ -1300,6 +1300,31 @@ describe("isNonPublicHostname", () => {
     expect(isNonPublicHostname("localhost.localdomain.example.com")).toBe(false);
   });
 
+  it("flags .onion and .alt special-use domains (never public DNS names)", () => {
+    // .onion (RFC 7686) is only reachable via a local Tor resolver/proxy and
+    // .alt (RFC 9476) names are defined by the local resolver, so neither is
+    // a publicly resolvable API root — like .local/.home.arpa above.
+    for (const host of [
+      "example.onion",
+      "duckduckgogg42ts5jcz5kpp3ax1b4n5p3xgr5r2b7k3t4u5v6w7y8z.onion",
+      "foo.alt",
+      "a.b.onion:8080",
+      "foo.alt.",
+      "[foo.onion]:8080",
+    ]) {
+      expect(isNonPublicHostname(host), host).toBe(true);
+    }
+    for (const host of ["example.onion", "foo.alt"]) {
+      expect(() => assertPublicHttpsBaseUrl(`https://${host}/base-defi`), host).toThrow(
+        /must not target a private host/,
+      );
+    }
+    // Names merely containing those labels stay public.
+    expect(isNonPublicHostname("onion.example.com")).toBe(false);
+    expect(isNonPublicHostname("alt.example.com")).toBe(false);
+    expect(isNonPublicHostname("example.onion.example.com")).toBe(false);
+  });
+
   it("does not mistake DNS names with numeric leading labels for private IPv4", () => {
     for (const host of [
       "10.api.example.com",
