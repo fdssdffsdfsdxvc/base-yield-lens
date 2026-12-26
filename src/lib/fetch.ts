@@ -81,7 +81,9 @@ export function ipv4MappedAddress(hostname: string): string | null {
     hostInput.toLowerCase().replace(/\.$/, "").replace(/^\[|\]$/g, ""),
   );
   const dotted = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(h);
-  if (dotted) return dotted[1]!;
+  // Octets above 255 ("::ffff:999.0.0.1") are not an IPv4 address: returning
+  // them verbatim would misclassify the literal as that bogus dotted string.
+  if (dotted && dotted[1]!.split(".").every((o) => Number(o) <= 255)) return dotted[1]!;
   const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(h);
   if (hex) {
     const hi = Number.parseInt(hex[1]!, 16);
@@ -247,6 +249,12 @@ export function isNonPublicHostname(hostname: string): boolean {
   }
   const mapped = embeddedIpv4Address(h);
   if (mapped) return isNonPublicHostname(mapped);
+  // A canonical host still starting with ":" that is not a valid IPv6 literal
+  // ("::12345" hextet too long, "::gggg", ":::") is malformed, not a public
+  // DNS name — DNS names contain no colon (a host:port suffix was already
+  // stripped by canonicalization). The colon-prefix recursion above requires
+  // a non-empty prefix, so leading-colon literals previously failed open.
+  if (!v6 && h.startsWith(":")) return true;
   // NAT64 local-use prefix 64:ff9b:1::/48 (RFC 8215) is site-local by definition.
   if (v6 && v6[0] === 0x64 && v6[1] === 0xff9b && v6[2] === 1) return true;
   // IPv6 multicast ff00::/8 (first hextet ffXX), the counterpart of IPv4 224/4.
