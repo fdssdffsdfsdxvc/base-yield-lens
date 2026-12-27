@@ -1423,6 +1423,16 @@ describe("isNonPublicHostname", () => {
     expect(isNonPublicHostname("[::ffff:808:808]")).toBe(false); // 8.8.8.8
   });
 
+  it("rejects IPv4-mapped dotted octets above 255 instead of decoding them", () => {
+    // "::ffff:999.0.0.1" is not an IPv4 literal; returning the bogus dotted
+    // string from ipv4MappedAddress would misclassify it as a plain IPv4 host.
+    for (const host of ["::ffff:999.0.0.1", "::ffff:127.0.0.256", "::ffff:256.256.256.256"]) {
+      expect(ipv4MappedAddress(host), host).toBeNull();
+      expect(embeddedIpv4Address(host), host).toBeNull();
+      expect(isNonPublicHostname(host), host).toBe(true);
+    }
+  });
+
   it("flags private IPv4 embedded via NAT64, IPv4-compatible, or IPv4-translated IPv6", () => {
     // Node URL.hostname normalizes "::127.0.0.1" → "[::7f00:1]", etc.
     expect(new URL("https://[::127.0.0.1]/").hostname).toBe("[::7f00:1]");
