@@ -441,7 +441,13 @@ export function assertPublicHttpsBaseUrl(url: string): void {
   if (!parsed.hostname) {
     throw new Error(`YIELD_LENS_BASE_URL must include a host: ${shown}`);
   }
-  if (parsed.username || parsed.password) {
+  // parsed.username/password are "" for an empty userinfo ("https://@host",
+  // "https://:@host", "https:@host"), which the URL parser silently drops —
+  // truthiness alone would let embedded (empty) credentials through. An "@"
+  // in the raw authority (before the first "/", "?" or "#") is userinfo
+  // regardless; an "@" in the path ("https://host/base@x") is not.
+  const rawAuthority = /^\s*[a-z][a-z0-9+.-]*:\/*([^/?#]*)/i.exec(url)?.[1] ?? "";
+  if (parsed.username || parsed.password || rawAuthority.includes("@")) {
     throw new Error(`YIELD_LENS_BASE_URL must not embed credentials: ${shown}`);
   }
   if (isNonPublicHostname(parsed.hostname)) {

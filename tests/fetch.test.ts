@@ -1027,6 +1027,24 @@ describe("assertPublicHttpsBaseUrl", () => {
     ).toThrow(/must not embed credentials/);
   });
 
+  it("rejects empty userinfo that the URL parser silently drops", () => {
+    // parsed.username/password are "" for "@host" / ":@host", so a truthiness
+    // check alone let embedded (empty) userinfo through and resolveBaseUrl
+    // normalised it away instead of rejecting the credentialed URL.
+    for (const u of [
+      "https://@mock.test/x",
+      "https://:@mock.test/x",
+      "https:@mock.test/x",
+      "HTTPS://@MOCK.TEST/x",
+    ]) {
+      expect(() => assertPublicHttpsBaseUrl(u), u).toThrow(/must not embed credentials/);
+      expect(() => resolveBaseUrl(u), u).toThrow(/must not embed credentials/);
+    }
+    // An "@" in the path is not userinfo and stays allowed.
+    expect(() => assertPublicHttpsBaseUrl("https://mock.test/base@x")).not.toThrow();
+    expect(resolveBaseUrl("https://mock.test/base@x")).toBe("https://mock.test/base@x");
+  });
+
   it("rejects localhost and private-network hosts", () => {
     expect(() =>
       assertPublicHttpsBaseUrl("https://localhost/base-defi"),
