@@ -1343,6 +1343,37 @@ describe("isNonPublicHostname", () => {
     expect(isNonPublicHostname("example.onion.example.com")).toBe(false);
   });
 
+  it("flags RFC 6762 Appendix G private-use suffixes (.home/.lan/.corp/.intranet/.private)", () => {
+    // None of these is delegated in the DNS root today, so names under them
+    // resolve only via a LAN router/dnsmasq local zone (router ".home"
+    // suffixes, OpenWrt's default ".lan" search domain, ...) — never a
+    // public FQDN, like .localdomain above. (.internal, also in the RFC
+    // 6762 Appendix G list, is already rejected as a reserved suffix.)
+    for (const host of [
+      "router.home",
+      "nas.lan",
+      "server.corp",
+      "host.intranet",
+      "db.private",
+      "a.b.lan:8080",
+      "ROUTER.HOME.",
+      "[printer.lan]:8080",
+    ]) {
+      expect(isNonPublicHostname(host), host).toBe(true);
+    }
+    for (const host of ["router.home", "nas.lan"]) {
+      expect(() => assertPublicHttpsBaseUrl(`https://${host}/base-defi`), host).toThrow(
+        /must not target a private host/,
+      );
+    }
+    // Labels that merely contain those words, and the delegated .homes
+    // TLD, stay public.
+    expect(isNonPublicHostname("printer.home.example.com")).toBe(false);
+    expect(isNonPublicHostname("nas.lan.example.com")).toBe(false);
+    expect(isNonPublicHostname("server.corp.example.com")).toBe(false);
+    expect(isNonPublicHostname("example.homes")).toBe(false);
+  });
+
   it("does not mistake DNS names with numeric leading labels for private IPv4", () => {
     for (const host of [
       "10.api.example.com",
