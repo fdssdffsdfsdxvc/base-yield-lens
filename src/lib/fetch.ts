@@ -348,7 +348,21 @@ export function isNonPublicHostname(hostname: string): boolean {
   }
   // Range checks below apply to IPv4 literals only; a DNS name such as
   // "10.api.example.com" or "127.cdn.example" is not a private address.
-  if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(h)) return false;
+  // A host whose final label is a number (decimal digits or a 0x hex form)
+  // is parsed by WHATWG as an attempted IPv4 literal, never a DNS name:
+  // canonical spellings ("127.1", "0x7f.1") have already been rewritten to
+  // dotted quads by now, so anything still numeric-final here that is not
+  // a quad of octets <=255 ("999.999.999.999", "1.2.3.4.5", "example.123",
+  // "0x100.1.1.1") is malformed — `new URL()` rejects it — and must fail
+  // closed rather than pass as public. The colon guard keeps valid IPv6
+  // literals with a dotted tail ("2001:4860::8.8.8.8") public.
+  if (
+    !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(h) ||
+    h.split(".").some((o) => Number(o) > 255)
+  ) {
+    if (!h.includes(":") && /(?:^|\.)(?:\d+|0x[0-9a-f]*)$/i.test(h)) return true;
+    return false;
+  }
   if (/^127\./.test(h)) return true;
   // "This network" 0.0.0.0/8 (exact 0.0.0.0 already matched above).
   if (/^0\./.test(h)) return true;

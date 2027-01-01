@@ -59,7 +59,9 @@ Teredo (`2001::/32`, which embeds the server IPv4 in hextets 2-3) private hosts 
 range checks apply to IP literals only, so DNS names like `10.api.example.com` are allowed; the
 exported `isNonPublicHostname` canonicalizes raw input the way `new URL()` does, so
 shorthand/hex/octal/integer IPv4 such as `127.1` or `2130706433` and uncompressed IPv6 such as
-`0:0:0:0:0:0:0:1` are caught too, and an optional authority port (`127.0.0.1:8080`,
+`0:0:0:0:0:0:0:1` are caught too, malformed numeric-final hosts that `new URL()` rejects as attempted
+IPv4 literals (octets above 255 such as `999.999.999.999`, extra parts like `1.2.3.4.5`, or a numeric
+final label like `example.123`) fail closed instead of passing as DNS names, and an optional authority port (`127.0.0.1:8080`,
 `[fd12::1]:8080`, as in a `Host` header or `URL.host`) is ignored so the host itself is still
 checked; an RFC 4007 scoped IPv6 literal such as `::1%lo` or `[ff02::1%25eth0]` is classified by its
 address, since the zone id only names the local interface and would otherwise make the literal

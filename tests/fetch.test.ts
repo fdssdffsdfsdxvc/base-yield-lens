@@ -1391,6 +1391,48 @@ describe("isNonPublicHostname", () => {
     expect(isNonPublicHostname("127.0.0.1")).toBe(true);
   });
 
+  it("flags malformed numeric-final hosts (attempted IPv4 literals) instead of passing them as public", () => {
+    // WHATWG treats a host ending in a number as an attempted IPv4 literal,
+    // never a DNS name, and `new URL()` rejects the malformed forms below
+    // (octet >255, >4 parts, numeric TLD, hex overflow). The exported helper
+    // canonicalizes exactly like `new URL()`, so it must fail closed on them
+    // too instead of falling through to "public DNS name" — the plain-host
+    // counterpart of the ::ffff:999.… malformed-octet fix above.
+    for (const host of [
+      "999.999.999.999",
+      "256.256.256.256",
+      "1.2.3.256",
+      "1.2.3.9999",
+      "1234.1.1.1",
+      "1.2.3.4.5",
+      "example.123",
+      "foo.0x123",
+      "0x100.1.1.1",
+      "999.999.999.999:8080",
+      "[999.999.999.999]:8080",
+      "user@999.999.999.999",
+    ]) {
+      expect(isNonPublicHostname(host), host).toBe(true);
+    }
+    // Via a full URL these are rejected as invalid before the host check.
+    expect(() => assertPublicHttpsBaseUrl("https://999.999.999.999/base-defi")).toThrow(
+      /valid https URL/,
+    );
+    // Valid IPv4 literals (incl. shorthand) and DNS names whose final label
+    // is not a number stay public, as do IPv6 literals with a dotted tail.
+    for (const host of [
+      "8.8.8.8",
+      "8.8",
+      "12.34.56.78",
+      "1.2.3.4a",
+      "foo.0xzz",
+      "2001:4860::8.8.8.8",
+      "[2001:4860::1.2.3.4]",
+    ]) {
+      expect(isNonPublicHostname(host), host).toBe(false);
+    }
+  });
+
   it("flags reserved 240/4 and IANA special-purpose non-global IPv4 blocks", () => {
     for (const ip of [
       "240.0.0.1",
