@@ -1418,6 +1418,33 @@ describe("isNonPublicHostname", () => {
     expect(isNonPublicHostname("example.email")).toBe(false);
   });
 
+  it("flags metadata.goog, the GCP metadata-server shortcut host", () => {
+    // Google documents "metadata.goog" alongside "metadata.google.internal"
+    // (already rejected via .internal) as a metadata-server root URL; on a
+    // GCE VM it resolves to the link-local 169.254.169.254. As a delegated
+    // .goog name it previously slipped past every suffix/IP check.
+    for (const host of [
+      "metadata.goog",
+      "METADATA.GOOG.",
+      "metadata.goog:8080",
+      "[metadata.goog]:8080",
+      "user@metadata.goog",
+    ]) {
+      expect(isNonPublicHostname(host), host).toBe(true);
+    }
+    expect(() =>
+      assertPublicHttpsBaseUrl("https://metadata.goog/computeMetadata/v1"),
+    ).toThrow(/must not target a private host/);
+    expect(() => resolveBaseUrl("https://metadata.goog/computeMetadata/v1")).toThrow(
+      /must not target a private host/,
+    );
+    // Only the exact documented host is the metadata server; neighbouring
+    // names stay public.
+    expect(isNonPublicHostname("foo.metadata.goog")).toBe(false);
+    expect(isNonPublicHostname("metadata.goog.example.com")).toBe(false);
+    expect(isNonPublicHostname("metadata.example.com")).toBe(false);
+  });
+
   it("does not mistake DNS names with numeric leading labels for private IPv4", () => {
     for (const host of [
       "10.api.example.com",

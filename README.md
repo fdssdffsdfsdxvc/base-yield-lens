@@ -40,6 +40,7 @@ localhost / `.localhost` / `.internal` / bare single-label hostnames (no dot/TLD
 `ip6-localhost` — resolvable only via local hosts files / LAN search domains) / `.localdomain`
 (incl. the `localhost.localdomain` loopback alias from stock `/etc/hosts` files) / `.home` / `.lan` / `.corp` / `.intranet` / `.private` (RFC 6762 Appendix G private-use suffixes, none delegated in the DNS root, so they resolve only via LAN router/dnsmasq local zones) / `.mail` (ICANN name-collision TLD whose delegation was indefinitely deferred alongside `.corp`/`.home` and whose 2012-round applications were stopped in 2018, so likewise undelegated and local-only) / `home.arpa`
 (RFC 8375 special-use domain for home networks)
+/ `metadata.goog` (GCP metadata-server shortcut host resolving to link-local `169.254.169.254` on GCE VMs)
 / `.onion` (RFC 7686 special-use domain, reachable only via a local Tor resolver)
 / `.alt` (RFC 9476 special-use domain for locally defined alternative names)
 / private-network / 0.0.0.0/8 / multicast/broadcast/reserved (IPv4 224–255/4 including limited
