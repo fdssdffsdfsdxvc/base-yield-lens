@@ -354,6 +354,26 @@ describe("fetchJson", () => {
     ).rejects.toThrow("Request to https://mock.test/refused failed (ECONNREFUSED)");
   });
 
+  it("does not echo untrusted error codes that are not Node errno identifiers", async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError("fetch failed", {
+        cause: Object.assign(new Error("bad code"), {
+          code: "ECONNREFUSED https://user:hunter2@mock.test/\u001b[31m",
+        }),
+      });
+    }) as unknown as typeof fetch;
+
+    let message = "";
+    try {
+      await fetchJson("https://user:hunter2@mock.test/secret", fetchImpl);
+    } catch (err) {
+      message = (err as Error).message;
+    }
+    expect(message).toBe("Request to https://***@mock.test/secret failed");
+    expect(message).not.toContain("hunter2");
+    expect(message).not.toMatch(/[\u0000-\u001f\u007f-\u009f]/);
+  });
+
   it("reports fetch timeouts as a masked timeout failure", async () => {
     const fetchImpl = vi.fn(async () => {
       const err = new Error("The operation was aborted due to timeout");

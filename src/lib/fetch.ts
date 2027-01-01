@@ -632,12 +632,13 @@ export const MAX_RESPONSE_BYTES = 2_000_000;
  */
 function requestFailedError(url: string, err: unknown): Error {
   const cause = (err as { cause?: unknown } | null)?.cause;
-  const code =
+  const rawCode =
     typeof (cause as { code?: unknown } | null)?.code === "string"
       ? (cause as { code: string }).code
       : typeof (err as { code?: unknown } | null)?.code === "string"
         ? (err as { code: string }).code
         : "";
+  const code = /^[A-Z][A-Z0-9_]{0,63}$/.test(rawCode) ? rawCode : "";
   const timedOut =
     (err as { name?: unknown } | null)?.name === "TimeoutError" ||
     (cause as { name?: unknown } | null)?.name === "TimeoutError";
