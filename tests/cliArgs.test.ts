@@ -90,6 +90,11 @@ describe("parseCliArgs", () => {
     expect(() => parseCliArgs(["\t\r"])).toThrow(/Empty argument is not allowed/);
     expect(() => parseCliArgs(["--help", ""])).toThrow(/Empty argument is not allowed/);
   });
+
+  it("rejects oversized whitespace/control-only arguments as empty before capping", () => {
+    const hugeBlank = " \t\r\n\u001b\u0007".repeat(MAX_CLI_ERROR_LENGTH);
+    expect(() => parseCliArgs([hugeBlank])).toThrow(/Empty argument is not allowed/);
+  });
 });
 
 describe("CLI_USAGE", () => {
