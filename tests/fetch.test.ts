@@ -1394,6 +1394,30 @@ describe("isNonPublicHostname", () => {
     expect(isNonPublicHostname("example.homes")).toBe(false);
   });
 
+  it("flags .mail hosts (ICANN name-collision TLD, never delegated)", () => {
+    // .mail is the third string in ICANN's .corp/.home/.mail name-collision
+    // trio: delegation was deferred indefinitely and the 2012-round
+    // applications were stopped in 2018, so it remains undelegated in the
+    // DNS root and *.mail names resolve only via a private/local zone,
+    // like the RFC 6762 suffixes above.
+    for (const host of [
+      "example.mail",
+      "mail-server.mail",
+      "a.b.mail:8080",
+      "EXAMPLE.MAIL.",
+      "[printer.mail]:8080",
+    ]) {
+      expect(isNonPublicHostname(host), host).toBe(true);
+    }
+    expect(() => assertPublicHttpsBaseUrl("https://example.mail/base-defi")).toThrow(
+      /must not target a private host/,
+    );
+    // Labels merely containing "mail", and the delegated .email TLD, stay public.
+    expect(isNonPublicHostname("mail.example.com")).toBe(false);
+    expect(isNonPublicHostname("example.mail.example.com")).toBe(false);
+    expect(isNonPublicHostname("example.email")).toBe(false);
+  });
+
   it("does not mistake DNS names with numeric leading labels for private IPv4", () => {
     for (const host of [
       "10.api.example.com",
