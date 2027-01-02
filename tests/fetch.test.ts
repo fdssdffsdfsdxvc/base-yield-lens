@@ -1501,6 +1501,40 @@ describe("isNonPublicHostname", () => {
     expect(isNonPublicHostname("service.arpa.example.com")).toBe(false);
   });
 
+  it("flags 6tisch.arpa/eap.arpa/eap-noob.arpa special-use hosts (no DNS records)", () => {
+    // The remaining IANA special-use .arpa forward names are protocol
+    // identifiers, not public DNS hosts: 6tisch.arpa (RFC 9031) is a CoAP
+    // Uri-Host resolved by the local 6TiSCH join proxy (no A/AAAA/PTR records
+    // requested), and eap.arpa (RFC 9965) is an EAP provisioning realm that
+    // must not be looked up in DNS, along with its deprecated eap-noob.arpa
+    // predecessor (RFC 9140). None is a publicly resolvable API root.
+    for (const host of [
+      "6tisch.arpa",
+      "eap.arpa",
+      "eap-noob.arpa",
+      "noob.eap.arpa",
+      "tls.eap.arpa",
+      "x.6tisch.arpa:8080",
+      "6TISCH.ARPA.",
+      "EAP.ARPA.",
+      "[eap.arpa]:8080",
+      "user@6tisch.arpa",
+      "user@eap-noob.arpa",
+    ]) {
+      expect(isNonPublicHostname(host), host).toBe(true);
+    }
+    for (const host of ["6tisch.arpa", "eap.arpa", "eap-noob.arpa"]) {
+      expect(() => assertPublicHttpsBaseUrl(`https://${host}/base-defi`), host).toThrow(
+        /must not target a private host/,
+      );
+    }
+    // Neighbouring .arpa names stay public (only these zones are special-use).
+    expect(isNonPublicHostname("not-6tisch.arpa")).toBe(false);
+    expect(isNonPublicHostname("my-eap.arpa")).toBe(false);
+    expect(isNonPublicHostname("6tisch.arpa.example.com")).toBe(false);
+    expect(isNonPublicHostname("eap.arpa.example.com")).toBe(false);
+  });
+
   it("does not mistake DNS names with numeric leading labels for private IPv4", () => {
     for (const host of [
       "10.api.example.com",
