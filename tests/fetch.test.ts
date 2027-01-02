@@ -1467,6 +1467,40 @@ describe("isNonPublicHostname", () => {
     expect(isNonPublicHostname("metadata.example.com")).toBe(false);
   });
 
+  it("flags locally-served special-use .arpa domains (resolver.arpa/service.arpa/ipv4only.arpa)", () => {
+    // home.arpa (RFC 8375, asserted above) is only one of the special-use .arpa
+    // zones: resolver.arpa (RFC 9462, discovery of the designated local DNS
+    // resolver) and service.arpa (RFC 9665, DNS-SD service registration) are in
+    // IANA's Locally-Served DNS Zones registry — answered locally, never
+    // forwarded, and not globally unique — while ipv4only.arpa (RFC 8880)
+    // answers are synthesized locally by DNS64 resolvers. None is a publicly
+    // resolvable API root, so all must be rejected like home.arpa instead of
+    // passing as public names.
+    for (const host of [
+      "resolver.arpa",
+      "service.arpa",
+      "ipv4only.arpa",
+      "default.service.arpa",
+      "host.default.service.arpa",
+      "x.ipv4only.arpa:8080",
+      "RESOLVER.ARPA.",
+      "[service.arpa]:8080",
+      "user@ipv4only.arpa",
+    ]) {
+      expect(isNonPublicHostname(host), host).toBe(true);
+    }
+    for (const host of ["resolver.arpa", "service.arpa", "ipv4only.arpa"]) {
+      expect(() => assertPublicHttpsBaseUrl(`https://${host}/base-defi`), host).toThrow(
+        /must not target a private host/,
+      );
+    }
+    // Neighbouring .arpa names stay public (only these zones are local-only).
+    expect(isNonPublicHostname("example.arpa")).toBe(false);
+    expect(isNonPublicHostname("not-resolver.arpa")).toBe(false);
+    expect(isNonPublicHostname("resolver.arpa.example.com")).toBe(false);
+    expect(isNonPublicHostname("service.arpa.example.com")).toBe(false);
+  });
+
   it("does not mistake DNS names with numeric leading labels for private IPv4", () => {
     for (const host of [
       "10.api.example.com",

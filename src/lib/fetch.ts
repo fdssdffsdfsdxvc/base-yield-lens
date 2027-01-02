@@ -198,7 +198,7 @@ function canonicalHostname(hostname: string): string {
   }
 }
 
-/** True for localhost / loopback / 0.0.0.0\/8 / RFC1918 / CGNAT / multicast (IPv4 224/4, IPv6 ff00::/8) / reserved 240/4 / IANA special-purpose (192.0.0/24, TEST-NETs, 198.18/15, 192.88.99/24, 192.52.193/24, AS112 192.31.196/24 + 192.175.48/24) / IPv6 documentation prefixes (2001:db8::/32, 3fff::/20) / IPv6 discard-only (100::/64) / IPv6 dummy (100:0:0:1::/64) / IPv6 benchmarking (2001:2::/48) / IPv6 PCP/TURN anycast (2001:1::/32) / IPv6 AMT (2001:3::/32) / IPv6 AS112-v6 (2001:4:112::/48) / IPv6 Direct Delegation AS112 (2620:4f:8000::/48) / link-local (fe80::/10) / IPv6 site-local (fec0::/10) / IPv6 ULA (fc00::/7) / .local/.localhost/.internal/.localdomain/.home/.lan/.corp/.intranet/.private (RFC 6762 Appendix G private-use suffixes)/.mail (ICANN name-collision TLD indefinitely deferred undelegated with .corp/.home)/home.arpa (RFC 8375) / metadata.goog (GCP metadata-server shortcut host) / .onion (RFC 7686) / .alt (RFC 9476) / .i2p (I2P pseudo-TLD, local addressbook only) / bare single-label hostnames (no dot/TLD, e.g. "printer" or "ip6-localhost" — resolvable only locally). Accepts a bare hostname or a `host:port` authority (port ignored) and an RFC 4007 scoped IPv6 literal (zone id ignored, scope unchanged). */
+/** True for localhost / loopback / 0.0.0.0\/8 / RFC1918 / CGNAT / multicast (IPv4 224/4, IPv6 ff00::/8) / reserved 240/4 / IANA special-purpose (192.0.0/24, TEST-NETs, 198.18/15, 192.88.99/24, 192.52.193/24, AS112 192.31.196/24 + 192.175.48/24) / IPv6 documentation prefixes (2001:db8::/32, 3fff::/20) / IPv6 discard-only (100::/64) / IPv6 dummy (100:0:0:1::/64) / IPv6 benchmarking (2001:2::/48) / IPv6 PCP/TURN anycast (2001:1::/32) / IPv6 AMT (2001:3::/32) / IPv6 AS112-v6 (2001:4:112::/48) / IPv6 Direct Delegation AS112 (2620:4f:8000::/48) / link-local (fe80::/10) / IPv6 site-local (fec0::/10) / IPv6 ULA (fc00::/7) / .local/.localhost/.internal/.localdomain/.home/.lan/.corp/.intranet/.private (RFC 6762 Appendix G private-use suffixes)/.mail (ICANN name-collision TLD indefinitely deferred undelegated with .corp/.home)/home.arpa (RFC 8375) / resolver.arpa (RFC 9462) / service.arpa (RFC 9665) / ipv4only.arpa (RFC 8880) (locally-served/synthesized special-use .arpa zones) / metadata.goog (GCP metadata-server shortcut host) / .onion (RFC 7686) / .alt (RFC 9476) / .i2p (I2P pseudo-TLD, local addressbook only) / bare single-label hostnames (no dot/TLD, e.g. "printer" or "ip6-localhost" — resolvable only locally). Accepts a bare hostname or a `host:port` authority (port ignored) and an RFC 4007 scoped IPv6 literal (zone id ignored, scope unchanged). */
 export function isNonPublicHostname(hostname: string): boolean {
   // Node may keep brackets on IPv6 hostnames ("[fd12::1]").
   const h = canonicalHostname(hostname).replace(/\.+$/, "").replace(/^\[|\]$/g, "");
@@ -332,8 +332,24 @@ export function isNonPublicHostname(hostname: string): boolean {
   )
     return true;
   // RFC 8375 special-use domain for home networks; never publicly resolvable,
-  // and commonly served by home routers/DHCP like .local is.
-  if (h === "home.arpa" || h.endsWith(".home.arpa")) return true;
+  // and commonly served by home routers/DHCP like .local is. Its locally-served
+  // siblings are the same: resolver.arpa (RFC 9462, discovery of the designated
+  // local DNS resolver) and service.arpa (RFC 9665, DNS-SD service registration)
+  // are in IANA's Locally-Served DNS Zones registry — answered by the local
+  // resolver, never forwarded, and not globally unique (no PKI certificate can
+  // be issued for them) — and ipv4only.arpa (RFC 8880) answers are synthesized
+  // locally by DNS64 resolvers. Other .arpa names stay public.
+  if (
+    h === "home.arpa" ||
+    h.endsWith(".home.arpa") ||
+    h === "resolver.arpa" ||
+    h.endsWith(".resolver.arpa") ||
+    h === "service.arpa" ||
+    h.endsWith(".service.arpa") ||
+    h === "ipv4only.arpa" ||
+    h.endsWith(".ipv4only.arpa")
+  )
+    return true;
   // GCP metadata-server shortcut host: Google documents "metadata.goog"
   // alongside "metadata.google.internal" (already rejected via .internal)
   // as a metadata-server root URL resolving to the link-local
