@@ -198,7 +198,7 @@ function canonicalHostname(hostname: string): string {
   }
 }
 
-/** True for localhost / loopback / 0.0.0.0\/8 / RFC1918 / CGNAT / multicast (IPv4 224/4, IPv6 ff00::/8) / reserved 240/4 / IANA special-purpose (192.0.0/24, TEST-NETs, 198.18/15, 192.88.99/24, 192.52.193/24, AS112 192.31.196/24 + 192.175.48/24) / IPv6 documentation prefixes (2001:db8::/32, 3fff::/20) / IPv6 discard-only (100::/64) / IPv6 dummy (100:0:0:1::/64) / IPv6 benchmarking (2001:2::/48) / IPv6 PCP/TURN anycast (2001:1::/32) / IPv6 AMT (2001:3::/32) / IPv6 AS112-v6 (2001:4:112::/48) / IPv6 Direct Delegation AS112 (2620:4f:8000::/48) / link-local (fe80::/10) / IPv6 site-local (fec0::/10) / IPv6 ULA (fc00::/7) / .local/.localhost/.internal/.localdomain/.home/.lan/.corp/.intranet/.private (RFC 6762 Appendix G private-use suffixes)/.mail (ICANN name-collision TLD indefinitely deferred undelegated with .corp/.home)/home.arpa (RFC 8375) / metadata.goog (GCP metadata-server shortcut host) / .onion (RFC 7686) / .alt (RFC 9476) / bare single-label hostnames (no dot/TLD, e.g. "printer" or "ip6-localhost" — resolvable only locally). Accepts a bare hostname or a `host:port` authority (port ignored) and an RFC 4007 scoped IPv6 literal (zone id ignored, scope unchanged). */
+/** True for localhost / loopback / 0.0.0.0\/8 / RFC1918 / CGNAT / multicast (IPv4 224/4, IPv6 ff00::/8) / reserved 240/4 / IANA special-purpose (192.0.0/24, TEST-NETs, 198.18/15, 192.88.99/24, 192.52.193/24, AS112 192.31.196/24 + 192.175.48/24) / IPv6 documentation prefixes (2001:db8::/32, 3fff::/20) / IPv6 discard-only (100::/64) / IPv6 dummy (100:0:0:1::/64) / IPv6 benchmarking (2001:2::/48) / IPv6 PCP/TURN anycast (2001:1::/32) / IPv6 AMT (2001:3::/32) / IPv6 AS112-v6 (2001:4:112::/48) / IPv6 Direct Delegation AS112 (2620:4f:8000::/48) / link-local (fe80::/10) / IPv6 site-local (fec0::/10) / IPv6 ULA (fc00::/7) / .local/.localhost/.internal/.localdomain/.home/.lan/.corp/.intranet/.private (RFC 6762 Appendix G private-use suffixes)/.mail (ICANN name-collision TLD indefinitely deferred undelegated with .corp/.home)/home.arpa (RFC 8375) / metadata.goog (GCP metadata-server shortcut host) / .onion (RFC 7686) / .alt (RFC 9476) / .i2p (I2P pseudo-TLD, local addressbook only) / bare single-label hostnames (no dot/TLD, e.g. "printer" or "ip6-localhost" — resolvable only locally). Accepts a bare hostname or a `host:port` authority (port ignored) and an RFC 4007 scoped IPv6 literal (zone id ignored, scope unchanged). */
 export function isNonPublicHostname(hostname: string): boolean {
   // Node may keep brackets on IPv6 hostnames ("[fd12::1]").
   const h = canonicalHostname(hostname).replace(/\.+$/, "").replace(/^\[|\]$/g, "");
@@ -343,8 +343,19 @@ export function isNonPublicHostname(hostname: string): boolean {
   // IANA special-use domains .onion (RFC 7686, Tor-only) and .alt (RFC 9476,
   // locally defined alternative names) are likewise never public DNS names:
   // an .onion host requires a local Tor resolver/proxy to reach anything, and
-  // .alt names are defined by the local resolver (often a LAN router).
-  if (h === "onion" || h.endsWith(".onion") || h === "alt" || h.endsWith(".alt")) return true;
+  // .alt names are defined by the local resolver (often a LAN router). The
+  // .i2p pseudo-TLD is the I2P counterpart: undelegated in the DNS root and
+  // resolved only via a local I2P addressbook/resolver (including *.b32.i2p
+  // self-authenticating destination names).
+  if (
+    h === "onion" ||
+    h.endsWith(".onion") ||
+    h === "alt" ||
+    h.endsWith(".alt") ||
+    h === "i2p" ||
+    h.endsWith(".i2p")
+  )
+    return true;
   // Bare single-label names ("printer", "ip6-localhost", "broadcasthost",
   // "metadata"): with no dot/TLD they are never public FQDNs — they can only
   // resolve via a local hosts file, an mDNS/LAN resolver, or DNS search

@@ -43,6 +43,7 @@ localhost / `.localhost` / `.internal` / bare single-label hostnames (no dot/TLD
 / `metadata.goog` (GCP metadata-server shortcut host resolving to link-local `169.254.169.254` on GCE VMs)
 / `.onion` (RFC 7686 special-use domain, reachable only via a local Tor resolver)
 / `.alt` (RFC 9476 special-use domain for locally defined alternative names)
+/ `.i2p` (I2P pseudo-TLD, undelegated in the DNS root and resolved only via a local I2P addressbook/resolver)
 / private-network / 0.0.0.0/8 / multicast/broadcast/reserved (IPv4 224–255/4 including limited
 broadcast `255.255.255.255`, IPv6 `ff00::/8`) / IANA special-purpose (192.0.0/24, TEST-NETs,
 benchmarking 198.18/15, deprecated 6to4 relay anycast 192.88.99/24, AMT relay anycast 192.52.193/24,

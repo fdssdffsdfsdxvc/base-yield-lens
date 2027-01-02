@@ -1363,6 +1363,28 @@ describe("isNonPublicHostname", () => {
     expect(isNonPublicHostname("example.onion.example.com")).toBe(false);
   });
 
+  it("flags .i2p hosts (I2P pseudo-TLD, local addressbook/resolver only)", () => {
+    // .i2p is the I2P counterpart of .onion: undelegated in the DNS root, so
+    // names under it (including self-authenticating *.b32.i2p destinations)
+    // resolve only via a local I2P addressbook/resolver, never public DNS.
+    for (const host of [
+      "example.i2p",
+      "a.b32.i2p",
+      "foo.i2p:8080",
+      "EXAMPLE.I2P.",
+      "[printer.i2p]:8080",
+    ]) {
+      expect(isNonPublicHostname(host), host).toBe(true);
+    }
+    expect(() =>
+      assertPublicHttpsBaseUrl("https://example.i2p/base-defi"),
+    ).toThrow(/must not target a private host/);
+    // Names merely containing "i2p" stay public.
+    expect(isNonPublicHostname("i2p.example.com")).toBe(false);
+    expect(isNonPublicHostname("example.i2p.example.com")).toBe(false);
+    expect(isNonPublicHostname("myi2p.example.com")).toBe(false);
+  });
+
   it("flags RFC 6762 Appendix G private-use suffixes (.home/.lan/.corp/.intranet/.private)", () => {
     // None of these is delegated in the DNS root today, so names under them
     // resolve only via a LAN router/dnsmasq local zone (router ".home"
